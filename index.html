@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <title>Tombolata delle Feste</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #ffd700;
+      --bg-dark: #800000;
+    }
+
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: linear-gradient(135deg, #b30000 0%, #660000 100%);
+      margin: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      color: #fff;
+      overflow: hidden;
+    }
+
+    /* Layout principale */
+    .app-container {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 20px;
+      width: 95vw;
+      max-width: 1400px;
+      height: 90vh; /* Altezza bloccata per mantenere tutto in vista */
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.1);
+      border: 2px solid #fff;
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Colonna Comandi */
+    .controls-card {
+      text-align: center;
+    }
+
+    .title {
+      font-family: 'Fredoka One', cursive;
+      font-size: 1.5rem;
+      color: var(--primary);
+      margin-bottom: 10px;
+    }
+
+    .wheel-box {
+      position: relative;
+      width: 160px;
+      margin: 10px auto;
+    }
+
+    .wheel {
+      width: 100%;
+      aspect-ratio: 1/1;
+      border-radius: 50%;
+      background: conic-gradient(#ff4d4d, #ffcc00, #33cc33, #3399ff, #ff4d4d);
+      border: 6px solid #fff;
+      transition: transform 3s cubic-bezier(0.15, 0, 0.15, 1);
+    }
+
+    .wheel-number {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      font-family: 'Fredoka One';
+      font-size: 3.5rem;
+      z-index: 5;
+    }
+
+    .history-section { margin: 15px 0; }
+    .history-label { font-size: 0.75rem; font-weight: bold; margin-bottom: 8px; color: var(--primary); }
+    .history-box { display: flex; justify-content: center; gap: 6px; }
+    .history-num {
+      background: #fff;
+      color: #b30000;
+      width: 35px;
+      height: 35px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Fredoka One';
+      font-size: 1rem;
+    }
+
+    /* Bottoni Affiancati */
+    .btn-group {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    button {
+      flex: 1; /* Li rende della stessa larghezza */
+      background: var(--primary);
+      color: #800000;
+      border: none;
+      padding: 12px 5px;
+      border-radius: 12px;
+      font-weight: bold;
+      cursor: pointer;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      transition: transform 0.2s;
+    }
+
+    button:active { transform: scale(0.95); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-reset {
+      background: #fff;
+      color: #b30000;
+    }
+
+    /* Stats piccole e distanziate */
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: auto; /* Le spinge in fondo alla card */
+      padding-top: 20px;
+    }
+
+    .stat-item {
+      background: rgba(0,0,0,0.3);
+      padding: 8px;
+      border-radius: 12px;
+      font-size: 0.7rem;
+    }
+
+    .stat-val {
+      font-family: 'Fredoka One';
+      font-size: 1.2rem;
+      color: var(--primary);
+      display: block;
+      transition: transform 0.2s;
+    }
+
+    .animate-pop { animation: pop-stat 0.4s ease-out; }
+    @keyframes pop-stat {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.4); color: #fff; }
+      100% { transform: scale(1); }
+    }
+
+    /* Tabellone (Board) */
+    .board-card {
+      flex-grow: 1;
+      padding: 15px;
+      overflow: hidden;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      grid-template-rows: repeat(9, 1fr);
+      gap: 8px;
+      width: 100%;
+      height: 100%; /* Fondamentale per vedere il tabellone */
+    }
+
+    .cell {
+      background: #fff;
+      color: #333;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Fredoka One';
+      font-size: 1.6rem;
+      transition: all 0.3s;
+    }
+
+    .cell.active { background: var(--primary); color: #800000; }
+    .cell.last { 
+      outline: 5px solid #fff; 
+      z-index: 10; 
+      transform: scale(1.1); 
+      box-shadow: 0 0 20px rgba(0,0,0,0.6); 
+    }
+
+    @media (max-width: 900px) {
+      .app-container { grid-template-columns: 1fr; height: auto; overflow: auto; padding: 20px; }
+      .grid { height: 600px; }
+    }
+  </style>
+</head>
+<body>
+
+  <audio id="sound" src="https://assets.mixkit.co/active_storage/sfx/2014/2014-preview.mp3"></audio>
+
+  <div class="app-container">
+    <div class="card controls-card">
+      <div class="title">TOMBOLA</div>
+      
+      <div class="wheel-box">
+        <div id="wheel" class="wheel"></div>
+        <div id="wheelNum" class="wheel-number">–</div>
+      </div>
+
+      <div class="history-section">
+        <div class="history-label">ULTIMI 5 ESTRATTI</div>
+        <div id="history" class="history-box">
+          <div class="history-num">–</div>
+          <div class="history-num">–</div>
+          <div class="history-num">–</div>
+          <div class="history-num">–</div>
+          <div class="history-num">–</div>
+        </div>
+      </div>
+
+      <div class="btn-group">
+        <button id="drawBtn" onclick="draw()">🎡 ESTRAI</button>
+        <button class="btn-reset" onclick="confirmReset()">♻️ RESET</button>
+      </div>
+
+      <div class="stats">
+        <div class="stat-item">FATTI <span id="s-out" class="stat-val">0</span></div>
+        <div class="stat-item">MANCANO <span id="s-rem" class="stat-val">90</span></div>
+      </div>
+    </div>
+
+    <div class="card board-card">
+      <div id="grid" class="grid"></div>
+    </div>
+  </div>
+
+  <script>
+    const grid = document.getElementById('grid');
+    const wheel = document.getElementById('wheel');
+    const wheelNum = document.getElementById('wheelNum');
+    const historyBox = document.getElementById('history');
+    const sound = document.getElementById('sound');
+    const sOut = document.getElementById('s-out');
+    const sRem = document.getElementById('s-rem');
+    
+    let numbers = Array.from({length: 90}, (_, i) => i + 1);
+    let allDrawn = [];
+    let rotation = 0;
+
+    // Crea le celle del tabellone
+    for (let i = 1; i <= 90; i++) {
+      const d = document.createElement('div');
+      d.className = 'cell';
+      d.id = 'n' + i;
+      d.textContent = i;
+      grid.appendChild(d);
+    }
+
+    function speak(num) {
+      const msg = new SpeechSynthesisUtterance();
+      msg.text = "Numero " + num;
+      msg.lang = 'it-IT';
+      msg.rate = 0.9;
+      window.speechSynthesis.speak(msg);
+    }
+
+    function updateHistory() {
+      historyBox.innerHTML = '';
+      const last5 = allDrawn.slice(-5).reverse();
+      for(let i=0; i<5; i++) {
+        const div = document.createElement('div');
+        div.className = 'history-num';
+        div.textContent = last5[i] ? last5[i] : '–';
+        historyBox.appendChild(div);
+      }
+    }
+
+    function draw() {
+      if (numbers.length === 0) {
+          alert("Tutti i numeri sono stati estratti!");
+          return;
+      }
+      
+      const btn = document.getElementById('drawBtn');
+      btn.disabled = true;
+
+      const idx = Math.floor(Math.random() * numbers.length);
+      const picked = numbers.splice(idx, 1)[0];
+      
+      rotation += 1080 + Math.floor(Math.random() * 360);
+      wheel.style.transform = `rotate(${rotation}deg)`;
+      wheelNum.textContent = "?";
+
+      setTimeout(() => {
+        btn.disabled = false;
+        sound.currentTime = 0;
+        sound.play();
+        speak(picked);
+
+        wheelNum.textContent = picked;
+        
+        // Tabellone
+        document.querySelectorAll('.cell').forEach(c => c.classList.remove('last'));
+        const cell = document.getElementById('n' + picked);
+        cell.classList.add('active', 'last');
+
+        allDrawn.push(picked);
+        updateHistory();
+        
+        // Stats e Animazione
+        sOut.textContent = allDrawn.length;
+        sRem.textContent = 90 - allDrawn.length;
+        
+        sOut.classList.add('animate-pop');
+        sRem.classList.add('animate-pop');
+        
+        setTimeout(() => {
+          sOut.classList.remove('animate-pop');
+          sRem.classList.remove('animate-pop');
+        }, 400);
+
+      }, 3000);
+    }
+
+    function confirmReset() {
+      if(confirm("Vuoi azzerare il tabellone e ricominciare?")) {
+        location.reload();
+      }
+    }
+  </script>
+</body>
+</html>
